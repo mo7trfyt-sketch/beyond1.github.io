@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ryuten Proxy / Embed</title>
+  <style>
+    html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    .wrap{height:100%;display:flex;flex-direction:column;}
+    header{background:#0b72ff;color:#fff;padding:10px 14px;font-size:16px;display:flex;align-items:center;justify-content:space-between;}
+    .hint{font-size:13px;opacity:.95}
+    .frame-wrap{flex:1;display:flex;align-items:stretch;justify-content:center;background:#000}
+    iframe{width:100%;height:100%;border:0;}
+    .fallback{
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      color:#fff;background:rgba(0,0,0,0.6);padding:16px;border-radius:8px;text-align:center;
+      max-width:90%;
+    }
+    a.btn{display:inline-block;margin-top:10px;padding:8px 12px;background:#fff;color:#111;border-radius:6px;text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>Ryuten — محاولة العرض من الدومين</div>
+      <div class="hint">إذا ما اشتغل الـembed افتح الرابط في تاب جديد</div>
+    </header>
+
+    <div class="frame-wrap" id="frameWrap">
+      <!-- نحط iframe -->
+      <iframe id="gameFrame" src="https://ryuten.io/play/" sandbox="allow-forms allow-popups allow-same-origin"></iframe>
+
+      <!-- fallback يظهر لو تم حجب الـiframe -->
+      <div id="fallback" class="fallback" style="display:none;">
+        الصفحة ما قدرت تعرض اللعبة داخل iframe (موقع اللعبة يمنع العرض داخل iframes).<br>
+        اضغط الزر عشان تفتحها في تاب جديد:
+        <div><a class="btn" id="openTab" target="_blank" rel="noopener" href="https://ryuten.io/play/">افتح Ryuten في تاب جديد</a></div>
+        أو انسخ هذا الرابط:<br><small>https://ryuten.io/play/</small>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // بعض السيرفرات تمنع العرض داخل iframe عبر سياسات الأمان.
+    // نكشف لو تم حجب الـiframe ونعرض fallback link.
+    (function(){
+      const iframe = document.getElementById('gameFrame');
+      const fallback = document.getElementById('fallback');
+
+      // بعد تحميل قصير، نتحقق إن الـiframe فعلياً يعرض محتوى.
+      // ملاحظة: لو الـiframe من دومين ثاني ومع header يمنع الوصول للDOM، محاولة الوصول لcontentWindow.document ستطرح استثناء.
+      function showFallback(){
+        iframe.style.display = 'none';
+        fallback.style.display = 'block';
+      }
+
+      // إذا تم تحميل الـiframe بنجاح (ممكن لا نستطيع الوصول لمحتواها بسبب cross-origin)
+      // فنحاول الوصول بطريقة آمنة:
+      setTimeout(() => {
+        try {
+          const doc = iframe.contentDocument || iframe.contentWindow.document;
+          // لو قدرنا نقرأ title أو body فغالباً مسموح
+          if (doc && doc.readyState) {
+            // نعم، تابع عرض الـiframe
+            fallback.style.display = 'none';
+            iframe.style.display = 'block';
+            return;
+          }
+          // غير متوقع -> fallback
+          showFallback();
+        } catch (e) {
+          // الوصول مقطوع (غالباً X-Frame-Options): اعرض fallback
+          showFallback();
+        }
+      }, 1200);
+
+      // زر فتح مباشر
+      document.getElementById('openTab').addEventListener('click', function(){
+        // فتح في تبويب جديد؛ لا حاجة لاشي ثاني
+      });
+    })();
+  </script>
+</body>
+</html>
